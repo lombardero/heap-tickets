@@ -4,6 +4,13 @@ The ticket page for Happily Ever After Productions' *The Drowsy Chaperone*: ever
 
 Live at **https://lombardero.github.io/heap-tickets/**
 
+## Cast links
+
+- Gable: **https://lombardero.github.io/heap-tickets/gable/**
+- Stein: **https://lombardero.github.io/heap-tickets/stein/**
+
+Each opens on that cast's nights (all nights are one tap away) and has its own WhatsApp preview. If a cast has no nights left, its link shows all nights.
+
 ## How it works
 
 - **Nights, prices and sold-out come live from Weeztix.** The page reads the public feed of the HEAP shop (`shop.api.openticket.tech/<shop>/data`) every time it opens, so there is nothing to update here when a night sells out or a price changes.
@@ -16,6 +23,7 @@ Live at **https://lombardero.github.io/heap-tickets/**
 |---|---|
 | `index.html` | The whole page: layout, styles and behaviour |
 | `weeztix.js` | Reads the Weeztix feed and builds the link to Weeztix |
+| `gable/`, `stein/` | The cast links: the same page with that cast preselected (generated, not edited by hand) |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are |
 
 ## Changing things
