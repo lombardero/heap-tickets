@@ -696,6 +696,8 @@ const castNights = cast => performances.filter(p => p.cast === cast).map(p => {
 }).join('<br>');
 
 // ── State ───────────────────────────────────────────────────
+// set by the cast pages (pages/build.py) as <html data-cast="Gable">
+const linkedCast = document.documentElement.dataset.cast;
 const state = { code: '', codeOpen: false, cast: 'all', openId: null, quantity: DEFAULT_QUANTITY, stripDay: null };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -985,6 +987,7 @@ async function loadNights() {
     document.getElementById('loadingNights').classList.remove('is-visible');
   }
   performances = nights;
+  if (linkedCast) state.cast = Weeztix.castToShow(performances, linkedCast);
   document.getElementById('strip').replaceChildren();
   document.getElementById('solo').dataset.key = '';
   showLoad(performances.length ? 'ready' : 'empty');

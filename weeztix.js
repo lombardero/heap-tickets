@@ -69,7 +69,12 @@ const Weeztix = (() => {
     }
   }
 
-  return { FEED_URL, SHOP_URL, nightsFromFeed, handOffUrl, loadNights };
+  // A cast link opens on that cast, unless it has no nights left: then on all nights, never an empty strip.
+  function castToShow(nights, linkedCast) {
+    return nights.some(n => n.cast === linkedCast) ? linkedCast : 'all';
+  }
+
+  return { FEED_URL, SHOP_URL, nightsFromFeed, handOffUrl, loadNights, castToShow };
 })();
 
 if (typeof module !== 'undefined') module.exports = Weeztix;
