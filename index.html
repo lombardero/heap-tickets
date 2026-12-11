@@ -247,6 +247,7 @@ h1 {
 .price-block { display: grid; gap: 4px; justify-items: center; }
 .back-when { white-space: nowrap; font: 600 10.5px/1 "Cinzel", serif; letter-spacing: .2em; }
 .price { font: 400 46px/0.9 "Limelight", "Cinzel", serif; }
+.price .cents { font-size: .45em; vertical-align: .95em; margin-left: .04em; letter-spacing: .02em; }
 .fees { font: italic 500 14.5px/1.15 "Cormorant Garamond", serif; max-width: 9em; }
 .stepper { display: flex; align-items: center; gap: 2px; }
 .step {
@@ -375,7 +376,7 @@ h1 {
 .ticket .price { font-size: max(32px, 12.5cqw); }
 .ticket .fees { font-size: max(12.5px, 3.9cqw); }
 .ticket .qty { font-size: max(24px, 8.5cqw); }
-.ticket.is-opening .face.back .body { padding-left: 13cqw; }   /* room for the sash */
+.ticket.is-opening .face.back .body { padding-left: 16cqw; }   /* room for the sash */
 
 
 /* ── Loading, error, empty ─────────────────────────────── */
@@ -673,6 +674,8 @@ const castNames = () => [...new Set(performances.map(p => p.cast).filter(Boolean
 
 // ── Formatting ──────────────────────────────────────────────
 const euros = cents => '€' + (cents / 100).toFixed(cents % 100 ? 2 : 0);
+// on the ticket the cents sit small and raised, like an old playbill: €32⁵⁸
+const ticketPriceHtml = cents => `€${Math.floor(cents / 100)}` + (cents % 100 ? `<span class="cents">${String(cents % 100).padStart(2, '0')}</span>` : '');
 const parts = iso => {
   const d = new Date(iso);
   return {
@@ -718,7 +721,7 @@ function buildTicket(p) {
   el.querySelector('.serial').textContent = serialNumber(p);
   el.querySelector('.cast-tag').textContent = p.cast ? 'CAST ' + p.cast.toUpperCase() : '';
   el.querySelector('.back-when').textContent = `${f.weekdayShort} ${f.day} ${f.monthShort.toUpperCase()} · ${f.time}`;
-  el.querySelector('.price').textContent = euros(p.priceCents);
+  el.querySelector('.price').innerHTML = ticketPriceHtml(Weeztix.ticketPriceCents(p));
 
   const hit = el.querySelector('.hit');
   const label = `${f.weekday.toLowerCase()} ${f.day} ${f.month.toLowerCase()}, ${f.time}${p.cast ? ', cast ' + p.cast : ''}`;
@@ -731,7 +734,7 @@ function buildTicket(p) {
     hit.setAttribute('aria-disabled', 'true');
     hit.setAttribute('aria-label', `${label}, ${stampText(p).toLowerCase()}`);
   } else {
-    hit.setAttribute('aria-label', label + ', ' + euros(p.priceCents) + ' per ticket. Turn over to choose tickets');
+    hit.setAttribute('aria-label', label + ', ' + euros(Weeztix.ticketPriceCents(p)) + ' per ticket, fees included. Turn over to choose tickets');
     hit.addEventListener('click', () => openTicket(p.id));
   }
   el.querySelector('.turn').addEventListener('click', () => closeTicket());
@@ -956,7 +959,7 @@ function renderBar() {
   document.getElementById('barWhat').textContent =
     `${n} ${n === 1 ? 'TICKET' : 'TICKETS'} · ${f.weekdayShort} ${f.day} ${f.monthShort.toUpperCase()}`;
   document.getElementById('barNext').textContent = `Next: confirm ${n} ${n === 1 ? 'ticket' : 'tickets'} and pay at Weeztix`;
-  document.getElementById('barTotal').innerHTML = `${euros(p.priceCents * n)} <small>${state.code ? 'before your code' : 'fees included'}</small>`;
+  document.getElementById('barTotal').innerHTML = `${euros(Weeztix.orderTotalCents(p, n))} <small>${state.code ? 'before your code' : 'fees included'}</small>`;
 }
 
 function render() {

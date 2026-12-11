@@ -27,13 +27,14 @@ const Weeztix = (() => {
     return 'closed';
   }
 
-  function toNight(event, ticket, now) {
+  function toNight(event, ticket, bookingFee, now) {
     const sale = saleState(ticket, now);
     return {
       id: event.guid,
       start: wallClock(event.start),
       cast: castFromName(event.name),
-      priceCents: ticket.min_price + (ticket.fees?.total ?? 0),
+      priceCents: ticket.min_price + (ticket.fees?.total ?? 0),   // ticket + ticket fee, before the booking fee
+      bookingFee,
       maxPerOrder: ticket.max_orderable_amount_per_order || FALLBACK_MAX_PER_ORDER,
       sale,
       saleOpensOn: sale === 'not_yet' ? wallClock(ticket.available_from) : null,
@@ -41,13 +42,34 @@ const Weeztix = (() => {
   }
 
   // One night per Weeztix event of this show that hasn't ended and has a ticket anyone can buy.
+  // The booking fee every payment method charges on the whole order (1.8% today); the cheapest one counts.
+  const NO_BOOKING_FEE = { percent: 0, fixedCents: 0 };
+  function bookingFeeFromFeed(feed) {
+    const fees = (feed.shops?.[0]?.payment_methods ?? [])
+      .map(method => method.fees?.generic)
+      .filter(Boolean)
+      .map(fee => ({ percent: fee.percentages || 0, fixedCents: fee.fixed || 0 }))
+      .sort((a, b) => a.percent - b.percent || a.fixedCents - b.fixedCents);
+    return fees[0] ?? NO_BOOKING_FEE;
+  }
+
+  // What Weeztix charges for an order: the booking fee is worked out on the whole order and rounded once.
+  // Checked 2026-12-11: 2 tickets of €32 with iDEAL = €65.15.
+  function orderTotalCents(night, quantity) {
+    const tickets = night.priceCents * quantity;
+    const fee = night.bookingFee ?? NO_BOOKING_FEE;
+    return Math.round(tickets * (1 + fee.percent / 100) + fee.fixedCents);
+  }
+  const ticketPriceCents = night => orderTotalCents(night, 1);
+
   function nightsFromFeed(feed, now = new Date()) {
+    const bookingFee = bookingFeeFromFeed(feed);
     const tickets = Object.values(feed.tickets ?? {}).filter(isPublicTicket);
     return (feed.events ?? [])
       .filter(e => e.name.startsWith(SHOW_NAME_PREFIX) && new Date(e.end) > now)
       .map(e => [e, tickets.find(t => t.event_id === e.guid)])
       .filter(([, ticket]) => ticket)
-      .map(([e, ticket]) => toNight(e, ticket, now))
+      .map(([e, ticket]) => toNight(e, ticket, bookingFee, now))
       .sort((a, b) => a.start.localeCompare(b.start));
   }
 
@@ -74,7 +96,7 @@ const Weeztix = (() => {
     return nights.some(n => n.cast === linkedCast) ? linkedCast : 'all';
   }
 
-  return { FEED_URL, SHOP_URL, nightsFromFeed, handOffUrl, loadNights, castToShow };
+  return { FEED_URL, SHOP_URL, nightsFromFeed, handOffUrl, loadNights, castToShow, orderTotalCents, ticketPriceCents };
 })();
 
 if (typeof module !== 'undefined') module.exports = Weeztix;
