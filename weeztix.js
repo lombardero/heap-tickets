@@ -6,7 +6,6 @@ const Weeztix = (() => {
   const FEED_URL = `https://shop.api.openticket.tech/${SHOP_GUID}/data`;
   const SHOP_URL = `https://shop.weeztix.com/${SHOP_GUID}/events`;    // every event, for when we can't show the nights
   const TICKETS_URL = `https://shop.weeztix.com/${SHOP_GUID}/tickets`; // ?event= opens that night's ticket step (checked 2026-12-11)
-  const FALLBACK_MAX_PER_ORDER = 20;
   const FEED_TIMEOUT_MS = 8000;
 
   // Weeztix's shop shows the clock time as written in the event (19:45), whatever the offset says.
@@ -35,14 +34,12 @@ const Weeztix = (() => {
       cast: castFromName(event.name),
       priceCents: ticket.min_price + (ticket.fees?.total ?? 0),   // ticket + ticket fee, before the booking fee
       bookingFee,
-      maxPerOrder: ticket.max_orderable_amount_per_order || FALLBACK_MAX_PER_ORDER,
       sale,
       saleOpensOn: sale === 'not_yet' ? wallClock(ticket.available_from) : null,
     };
   }
 
-  // One night per Weeztix event of this show that hasn't ended and has a ticket anyone can buy.
-  // The booking fee every payment method charges on the whole order (1.8% today); the cheapest one counts.
+  // The booking fee every payment method charges on the whole order (1.8% today); the lowest percentage counts.
   const NO_BOOKING_FEE = { percent: 0, fixedCents: 0 };
   function bookingFeeFromFeed(feed) {
     const fees = (feed.shops?.[0]?.payment_methods ?? [])
@@ -53,15 +50,13 @@ const Weeztix = (() => {
     return fees[0] ?? NO_BOOKING_FEE;
   }
 
-  // What Weeztix charges for an order: the booking fee is worked out on the whole order and rounded once.
-  // Checked 2026-12-11: 2 tickets of €32 with iDEAL = €65.15.
-  function orderTotalCents(night, quantity) {
-    const tickets = night.priceCents * quantity;
+  // What Weeztix charges for one ticket: price plus the booking fee, rounded once (€32 with iDEAL = €32.58, checked 2026-12-11).
+  function ticketPriceCents(night) {
     const fee = night.bookingFee ?? NO_BOOKING_FEE;
-    return Math.round(tickets * (1 + fee.percent / 100) + fee.fixedCents);
+    return Math.round(night.priceCents * (1 + fee.percent / 100) + fee.fixedCents);
   }
-  const ticketPriceCents = night => orderTotalCents(night, 1);
 
+  // One night per Weeztix event of this show that hasn't ended and has a ticket anyone can buy.
   function nightsFromFeed(feed, now = new Date()) {
     const bookingFee = bookingFeeFromFeed(feed);
     const tickets = Object.values(feed.tickets ?? {}).filter(isPublicTicket);
@@ -96,7 +91,7 @@ const Weeztix = (() => {
     return nights.some(n => n.cast === linkedCast) ? linkedCast : 'all';
   }
 
-  return { FEED_URL, SHOP_URL, nightsFromFeed, handOffUrl, loadNights, castToShow, orderTotalCents, ticketPriceCents };
+  return { FEED_URL, SHOP_URL, nightsFromFeed, handOffUrl, loadNights, castToShow, ticketPriceCents };
 })();
 
 if (typeof module !== 'undefined') module.exports = Weeztix;

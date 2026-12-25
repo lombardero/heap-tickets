@@ -10,7 +10,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
-<meta name="claude:search" content="A theatre ticket picker for a musical comedy. Each performance is an art deco ticket, in a golden style with black line art, showing the date, time and cast; tapping one turns it over to show the all-in price and a quantity stepper, with a sticky total and a continue button. Styled like a red velvet curtain and cream paper invitation.">
+<meta name="claude:search" content="A theatre ticket picker for a musical comedy. Each performance is an art deco ticket, in a golden style with black line art, showing the date, time and cast; tapping one turns it over to show the all-in price per ticket, with a sticky bar and a button that books that date at Weeztix. Styled like a red velvet curtain and cream paper invitation.">
 <script src="../weeztix.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -249,19 +249,6 @@ h1 {
 .price { font: 400 46px/0.9 "Limelight", "Cinzel", serif; }
 .price .cents { font-size: .45em; vertical-align: .95em; margin-left: .04em; letter-spacing: .02em; }
 .fees { font: italic 500 14.5px/1.15 "Cormorant Garamond", serif; max-width: 9em; }
-.stepper { display: flex; align-items: center; gap: 2px; }
-.step {
-  width: 44px; height: 44px; cursor: pointer; transform: rotate(45deg) scale(.78);
-  border: 1.5px solid var(--gold-ink); background: rgba(255,246,215,.3); color: var(--gold-ink);
-  display: grid; place-items: center; transition: background-color 300ms var(--ease), opacity 300ms var(--ease);
-}
-.step svg { width: 18px; height: 18px; transform: rotate(-45deg); }
-.step:hover { background: rgba(255,246,215,.6); }
-.step:disabled { opacity: .3; cursor: default; }
-.step:focus-visible { outline: 2px solid var(--burgundy); outline-offset: 2px; }
-.qty { min-width: 1.3em; padding: 0 2px; text-align: center; font: 400 32px/1 "Limelight", serif; }
-.qty.bump { animation: bump 350ms var(--ease); }
-@keyframes bump { 40% { transform: translateY(-3px) scale(1.12); } }
 
 /* ── Golden style: line art, stub on the right ── */
 .art { display: none; position: absolute; inset: 0; width: 100%; height: 100%; color: var(--gold-ink); pointer-events: none; }
@@ -375,7 +362,6 @@ h1 {
 .ticket .back-when { font-size: max(9px, 2.9cqw); }
 .ticket .price { font-size: max(32px, 12.5cqw); }
 .ticket .fees { font-size: max(12.5px, 3.9cqw); }
-.ticket .qty { font-size: max(24px, 8.5cqw); }
 .ticket.is-opening .face.back .body { padding-left: 16cqw; }   /* room for the sash */
 
 
@@ -458,6 +444,10 @@ h1 {
 }
 .primary:hover { filter: brightness(1.06); }
 .primary:focus-visible { outline: 2px solid var(--gold-3); outline-offset: 3px; }
+@media (max-width: 480px) {   /* phones: the button goes under the summary so every line fits */
+  .bar-row { flex-wrap: wrap; }
+  .bar-summary, .primary { flex: 1 1 100%; }
+}
 
 /* ── Overlay (K1) ───────────────────────────────────────── */
 .backdrop {
@@ -489,7 +479,7 @@ h1 {
   .face.back { transform: none; opacity: 0; }
   .ticket.is-flipped .face.front { opacity: 0; }
   .ticket.is-flipped .face.back { opacity: 1; }
-  .ticket.is-shining .shape::after, .qty.bump { animation: none; }
+  .ticket.is-shining .shape::after { animation: none; }
   .bar, .backdrop, .sheet { transition-duration: 1ms; }
   .code > * { animation: none; }
   .sk-ticket, #nights, .status-note { animation: none !important; }
@@ -559,7 +549,7 @@ h1 {
       <span class="bar-total" id="barTotal"></span>
       <span class="bar-next" id="barNext"></span>
     </div>
-    <button type="button" class="primary" id="checkout" data-testid="continue">CONTINUE</button>
+    <button type="button" class="primary" id="checkout" data-testid="continue">BOOK THIS DATE</button>
   </div>
 </div>
 
@@ -635,11 +625,6 @@ h1 {
                   <span class="price"></span>
                   <span class="fees">per ticket, fees included</span>
                 </div>
-                <div class="stepper">
-                  <button type="button" class="step minus" data-testid="qty-minus" aria-label="One ticket fewer"><svg viewBox="0 0 16 16"><path d="M3 8h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-                  <span class="qty" aria-live="polite"></span>
-                  <button type="button" class="step plus" data-testid="qty-plus" aria-label="One ticket more"><svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-                </div>
               </div>
             </div>
           </div>
@@ -651,7 +636,6 @@ h1 {
 
 <script>
 // ── Tunables ────────────────────────────────────────────────
-const DEFAULT_QUANTITY = 2;
 const SHINE_DELAY_MS = 250;
 const BAR_GAP_PX = 16;
 const TILT_MAX_DEG = 8;          // mouse and pen only: a finger is scrolling, not tilting
@@ -694,7 +678,6 @@ const stampText = p => ({
   closed: 'SALES CLOSED',
   not_yet: p.saleOpensOn && `ON SALE FROM ${parts(p.saleOpensOn).day} ${parts(p.saleOpensOn).monthShort.toUpperCase()}`,
 })[p.sale] || 'NOT ON SALE';
-const startQuantity = p => Math.min(DEFAULT_QUANTITY, p.maxPerOrder);
 // printed like an old ticket: No. DDMM·HHMM
 const serialNumber = p => 'No. ' + p.start.slice(8, 10) + p.start.slice(5, 7) + '·' + p.start.slice(11).replace(':', '');
 const castNights = cast => performances.filter(p => p.cast === cast).map(p => {
@@ -705,7 +688,7 @@ const castNights = cast => performances.filter(p => p.cast === cast).map(p => {
 // ── State ───────────────────────────────────────────────────
 // set by the cast pages (pages/build.py) as <html data-cast="Gable">
 const linkedCast = document.documentElement.dataset.cast;
-const state = { code: '', codeOpen: false, cast: 'all', openId: null, quantity: DEFAULT_QUANTITY, stripDay: null };
+const state = { code: '', codeOpen: false, cast: 'all', openId: null, stripDay: null };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ── Ticket component ────────────────────────────────────────
@@ -734,12 +717,10 @@ function buildTicket(p) {
     hit.setAttribute('aria-disabled', 'true');
     hit.setAttribute('aria-label', `${label}, ${stampText(p).toLowerCase()}`);
   } else {
-    hit.setAttribute('aria-label', label + ', ' + euros(Weeztix.ticketPriceCents(p)) + ' per ticket, fees included. Turn over to choose tickets');
+    hit.setAttribute('aria-label', label + ', ' + euros(Weeztix.ticketPriceCents(p)) + ' per ticket, fees included. Turn over to book this date');
     hit.addEventListener('click', () => openTicket(p.id));
   }
   el.querySelector('.turn').addEventListener('click', () => closeTicket());
-  el.querySelector('.minus').addEventListener('click', () => setQuantity(state.quantity - 1));
-  el.querySelector('.plus').addEventListener('click', () => setQuantity(state.quantity + 1));
   el.querySelector('.face.back').inert = true;
   el.querySelectorAll('.shape').forEach(shape => shape.append(Object.assign(document.createElement('span'), { className: 'glare' })));
   if (isOpeningNight(p)) decorateOpeningNight(el);
@@ -851,9 +832,6 @@ function syncTicket(el) {
   el.classList.toggle('is-flipped', open);
   el.querySelector('.face.front').inert = open;
   el.querySelector('.face.back').inert = !open;
-  el.querySelector('.qty').textContent = state.quantity;
-  el.querySelector('.minus').disabled = state.quantity <= 1;
-  el.querySelector('.plus').disabled = state.quantity >= openNight()?.maxPerOrder;
   if (open && !wasOpen) shine(el);
 }
 
@@ -865,12 +843,11 @@ function shine(el) {
 // ── Actions ─────────────────────────────────────────────────
 function openTicket(id) {
   state.openId = id;
-  state.quantity = startQuantity(openNight());
   render();
   const ticket = document.querySelector(`.ticket[data-id="${id}"]`);
   keepClearOfBar(ticket);
-  const back = ticket.querySelector('.face.back .plus');
-  setTimeout(() => back.focus({ preventScroll: true }), parseInt(getComputedStyle(document.documentElement).getPropertyValue('--flip-ms')));
+  const book = document.getElementById('checkout');
+  setTimeout(() => book.focus({ preventScroll: true }), parseInt(getComputedStyle(document.documentElement).getPropertyValue('--flip-ms')));
 }
 // the bar slides up over the page; scroll the turned ticket above it
 function keepClearOfBar(ticket) {
@@ -883,13 +860,6 @@ function closeTicket() {
   render();
   const front = document.querySelector(`.ticket[data-id="${id}"] .hit`);
   front && front.focus({ preventScroll: true });
-}
-function setQuantity(n) {
-  state.quantity = Math.max(1, Math.min(openNight().maxPerOrder, n));
-  render();
-  document.querySelectorAll('.ticket.is-flipped .qty').forEach(q => {
-    q.classList.remove('bump'); void q.offsetWidth; q.classList.add('bump');
-  });
 }
 function setCast(cast) {
   state.cast = cast;
@@ -955,11 +925,9 @@ function renderBar() {
   bar.inert = !p;
   if (!p) return;
   const f = parts(p.start);
-  const n = state.quantity;
-  document.getElementById('barWhat').textContent =
-    `${n} ${n === 1 ? 'TICKET' : 'TICKETS'} · ${f.weekdayShort} ${f.day} ${f.monthShort.toUpperCase()}`;
-  document.getElementById('barNext').textContent = `Next: confirm ${n} ${n === 1 ? 'ticket' : 'tickets'} and pay at Weeztix`;
-  document.getElementById('barTotal').innerHTML = `${euros(Weeztix.orderTotalCents(p, n))} <small>${state.code ? 'before your code' : 'fees included'}</small>`;
+  document.getElementById('barWhat').textContent = `${f.weekdayShort} ${f.day} ${f.monthShort.toUpperCase()} · ${f.time}`;
+  document.getElementById('barNext').textContent = 'Next: choose how many and pay at Weeztix';
+  document.getElementById('barTotal').innerHTML = `${euros(Weeztix.ticketPriceCents(p))} <small>per ticket, ${state.code ? 'before your code' : 'fees included'}</small>`;
 }
 
 function render() {
@@ -1035,11 +1003,11 @@ function handOffToWeeztix() {
   button.textContent = 'OPENING…';
   location.assign(Weeztix.handOffUrl(state.openId, state.code));
 }
-// coming Back from Weeztix restores the page from the browser's cache: make Continue usable again
+// coming Back from Weeztix restores the page from the browser's cache: make the button usable again
 addEventListener('pageshow', () => {
   const button = document.getElementById('checkout');
   button.disabled = false;
-  button.textContent = 'CONTINUE';
+  button.textContent = 'BOOK THIS DATE';
 });
 
 // ── Discount code ───────────────────────────────────────────
