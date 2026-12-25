@@ -1,6 +1,6 @@
 # The Drowsy Chaperone · Tickets
 
-The ticket page for Happily Ever After Productions' *The Drowsy Chaperone*: every performance is a golden ticket you turn over to choose how many seats you want, then you pay at Weeztix.
+The ticket page for Happily Ever After Productions' *The Drowsy Chaperone*: every performance is a golden ticket you turn over to see the price; BOOK THIS DATE opens that night at Weeztix, where you choose how many and pay.
 
 Live at **https://lombardero.github.io/heap-tickets/**
 
@@ -14,7 +14,7 @@ Each opens on that cast's nights (all nights are one tap away) and has its own W
 ## How it works
 
 - **Nights, prices and sold-out come live from Weeztix.** The page reads the public feed of the HEAP shop (`shop.api.openticket.tech/<shop>/data`) every time it opens, so there is nothing to update here when a night sells out or a price changes.
-- **Paying happens at Weeztix.** Continue opens the Weeztix shop on the chosen night, with the discount code if one was entered; the buyer confirms the number of tickets and pays there.
+- **Paying happens at Weeztix.** BOOK THIS DATE opens the Weeztix shop on the chosen night, with the discount code if one was entered; the buyer chooses the number of tickets and pays there (Weeztix can't take the number in the link).
 - **If Weeztix can't be reached**, the page says so and links straight to the Weeztix shop. It never shows old prices.
 
 ## What's in here
