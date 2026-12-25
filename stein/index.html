@@ -870,7 +870,6 @@ function setCast(cast) {
 
 // ── Render ──────────────────────────────────────────────────
 const visible = p => state.cast === 'all' || p.cast === state.cast;
-const openNight = () => performances.find(p => p.id === state.openId);
 
 const dayKey = p => p.start.slice(0, 10);
 const days = () => [...new Set(performances.map(dayKey))];
